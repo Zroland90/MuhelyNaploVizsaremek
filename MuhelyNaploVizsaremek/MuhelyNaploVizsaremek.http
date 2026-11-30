@@ -1,0 +1,92 @@
+# =====================================================
+#  MŰHELYNAPLÓ – API TESZTKÉRÉSEK
+#  A szerver címe (ha más a portod, csak itt írd át):
+# =====================================================
+@host = https://localhost:7027
+
+
+# =================== AUTH ===================
+
+### 1. Regisztráció (új ügyfél)
+POST {{host}}/api/auth/regisztracio
+Content-Type: application/json
+
+{
+  "nev": "Nagy Ilona",
+  "email": "ilona@email.hu",
+  "telefonszam": "06209876543",
+  "jelszo": "titok123"
+}
+
+### 2. Bejelentkezés jó jelszóval (várt: 200 OK)
+POST {{host}}/api/auth/bejelentkezes
+Content-Type: application/json
+
+{
+  "email": "bela@email.hu",
+  "jelszo": "titok123"
+}
+
+### 3. Bejelentkezés rossz jelszóval (várt: 401 Unauthorized)
+POST {{host}}/api/auth/bejelentkezes
+Content-Type: application/json
+
+{
+  "email": "bela@email.hu",
+  "jelszo": "rosszjelszo"
+}
+
+
+# =================== AUTÓK ===================
+
+### 4. Az 1-es felhasználó autói
+GET {{host}}/api/autok/felhasznalo/1
+
+### 5. Új autó felvétele az 1-es felhasználónak
+POST {{host}}/api/autok
+Content-Type: application/json
+
+{
+  "felhasznaloId": 1,
+  "rendszam": "ABC-123",
+  "marka": "Ford",
+  "tipus": "Focus"
+}
+
+
+# =================== MUNKALAPOK ===================
+
+### 6. Új munkalap (szerelő) az 1-es autóhoz
+POST {{host}}/api/munkalapok
+Content-Type: application/json
+
+{
+  "autoId": 1,
+  "hibaLeiras": "Kopogó hang a futóműből"
+}
+
+### 7. Az összes munkalap, rendszámmal (szerelő)
+GET {{host}}/api/munkalapok
+
+### 8. Az 1-es autó munkalapjai (szervizelőzmény)
+GET {{host}}/api/munkalapok/auto/1
+
+### 9. Az 1-es munkalap: folyamatban
+PUT {{host}}/api/munkalapok/1
+Content-Type: application/json
+
+{
+  "statusz": "folyamatban",
+  "elvegzettMunka": null,
+  "osszeg": null
+}
+
+### 10. Az 1-es munkalap: kész, munka és összeg
+PUT {{host}}/api/munkalapok/1
+Content-Type: application/json
+
+{
+  "statusz": "kesz",
+  "elvegzettMunka": "Első lengőkar szilentblokk csere",
+  "osszeg": 45000
+}

@@ -1,0 +1,523 @@
+﻿<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Műhelynapló</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f2f4f7;
+            margin: 0;
+            color: #222;
+        }
+
+        header {
+            background: #1f3b57;
+            color: white;
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+            header h1 {
+                margin: 0;
+                font-size: 22px;
+            }
+
+        main {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 16px;
+        }
+
+        .keskeny {
+            max-width: 450px;
+            margin: 0 auto;
+        }
+
+        .doboz {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 16px;
+        }
+
+        .ket-oszlop {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        @media (max-width: 700px) {
+            .ket-oszlop {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 6px 0;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 15px;
+            font-family: inherit;
+        }
+
+            input[type="checkbox"] {
+                width: auto;
+                margin-right: 8px;
+            }
+
+        textarea {
+            min-height: 70px;
+            resize: vertical;
+        }
+
+        label {
+            display: flex;
+            align-items: center;
+            margin-top: 12px;
+            cursor: pointer;
+        }
+
+        button {
+            padding: 10px 16px;
+            background: #1f6feb;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        .teljes {
+            width: 100%;
+            margin-top: 8px;
+        }
+
+        .kilepes {
+            background: #e5534b;
+        }
+
+        .uzenet {
+            margin-top: 8px;
+            font-weight: bold;
+        }
+
+        .rejtett {
+            display: none;
+        }
+
+        .auto {
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            cursor: pointer;
+        }
+
+            .auto:hover, .auto.kivalasztott {
+                background: #eef4ff;
+                border-color: #1f6feb;
+            }
+
+        .rendszam {
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        .munkalap {
+            padding: 12px;
+            margin-bottom: 12px;
+            background: #fafafa;
+            border: 1px solid #e3e3e3;
+            border-radius: 8px;
+        }
+
+        .cimke {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            color: white;
+            font-size: 13px;
+        }
+
+        .felveve {
+            background: #8b949e;
+        }
+
+        .folyamatban {
+            background: #d29922;
+        }
+
+        .kesz {
+            background: #2da44e;
+        }
+
+        .halvany {
+            color: #666;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🔧 Műhelynapló</h1>
+        <button id="kilepesGomb" class="kilepes rejtett" onclick="kilepes()">Kilépés</button>
+    </header>
+
+    <main>
+        <div id="belepesNezet" class="keskeny">
+            <div class="doboz">
+                <h2>Bejelentkezés</h2>
+                <input id="belepEmail" type="email" placeholder="Email">
+                <input id="belepJelszo" type="password" placeholder="Jelszó">
+                <button class="teljes" onclick="bejelentkezes()">Belépés</button>
+                <p class="uzenet" id="belepUzenet"></p>
+
+                <label>
+                    <input type="checkbox" id="ujRegPipa" onchange="regisztracioMutatasa()">
+                    Új regisztráció
+                </label>
+            </div>
+
+            <div class="doboz rejtett" id="regDoboz">
+                <h2>Regisztráció</h2>
+                <input id="regNev" placeholder="Név">
+                <input id="regEmail" type="email" placeholder="Email">
+                <input id="regTelefon" placeholder="Telefonszám">
+                <input id="regJelszo" type="password" placeholder="Jelszó">
+                <select id="regSzerepkor" onchange="szerepkorValtozott()">
+                    <option value="ugyfel">Ügyfél</option>
+                    <option value="szerelo">Szerelő</option>
+                </select>
+                <input id="regKod" class="rejtett" type="password" placeholder="Szerelői belső kód">
+                <button class="teljes" onclick="regisztracio()">Regisztráció</button>
+                <p class="uzenet" id="regUzenet"></p>
+            </div>
+        </div>
+
+        <div id="belepettNezet" class="rejtett">
+            <div class="doboz">
+                <h2 id="udvozlo"></h2>
+            </div>
+
+            <div id="ugyfelResz">
+                <div class="ket-oszlop">
+                    <div class="doboz">
+                        <h3>Autóim</h3>
+                        <div id="autoLista"></div>
+                    </div>
+                    <div class="doboz">
+                        <h3>Új autó felvétele</h3>
+                        <input id="ujRendszam" placeholder="Rendszám (pl. ABC-123)">
+                        <input id="ujMarka" placeholder="Márka (pl. Ford)">
+                        <input id="ujTipus" placeholder="Típus (pl. Focus)">
+                        <button class="teljes" onclick="ujAuto()">Autó hozzáadása</button>
+                        <p class="uzenet" id="autoUzenet"></p>
+                    </div>
+                </div>
+                <div class="doboz">
+                    <h3 id="munkalapCim">Válassz ki egy autót a javítások megtekintéséhez!</h3>
+                    <div id="munkalapLista"></div>
+                </div>
+            </div>
+
+            <div id="szereloResz" class="rejtett">
+                <div class="doboz">
+                    <h3>Új munkalap felvétele</h3>
+                    <select id="autoValaszto"></select>
+                    <textarea id="ujHiba" placeholder="A hiba leírása"></textarea>
+                    <button class="teljes" onclick="ujMunkalap()">Munkalap felvétele</button>
+                    <p class="uzenet" id="munkalapUzenet"></p>
+                </div>
+                <div class="doboz">
+                    <h3>Munkalapok</h3>
+                    <div id="szereloMunkalapLista"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+                        let felhasznalo = null;
+                        const statuszNevek = { felveve: "Felvéve", folyamatban: "Folyamatban", kesz: "Kész" };
+
+                        function elem(id) {
+                            return document.getElementById(id);
+                        }
+
+                        function ujElem(tipus, osztaly, szoveg) {
+                            const e = document.createElement(tipus);
+                            if (osztaly) e.className = osztaly;
+                            if (szoveg) e.textContent = szoveg;
+                            return e;
+                        }
+
+                        async function kuldes(cim, metodus, adatok) {
+                            return await fetch(cim, {
+                                method: metodus,
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify(adatok)
+                            });
+                        }
+
+                        function regisztracioMutatasa() {
+                            if (elem("ujRegPipa").checked) {
+                                elem("regDoboz").classList.remove("rejtett");
+                            } else {
+                                elem("regDoboz").classList.add("rejtett");
+                            }
+                        }
+
+                        function szerepkorValtozott() {
+                            if (elem("regSzerepkor").value === "szerelo") {
+                                elem("regKod").classList.remove("rejtett");
+                            } else {
+                                elem("regKod").classList.add("rejtett");
+                                elem("regKod").value = "";
+                            }
+                        }
+
+                        async function regisztracio() {
+                            const valasz = await kuldes("/api/auth/regisztracio", "POST", {
+                                nev: elem("regNev").value,
+                                email: elem("regEmail").value,
+                                telefonszam: elem("regTelefon").value,
+                                jelszo: elem("regJelszo").value,
+                                szerepkor: elem("regSzerepkor").value,
+                                szereloKod: elem("regKod").value
+                            });
+
+                            if (valasz.ok) {
+                                elem("regUzenet").innerText = "✅ Sikeres regisztráció! Most már beléphetsz.";
+                            } else if (valasz.status === 400) {
+                                elem("regUzenet").innerText = "❌ " + await valasz.text();
+                            } else {
+                                elem("regUzenet").innerText = "❌ Hiba: töltsd ki az összes mezőt, vagy ez az email már foglalt.";
+                            }
+                        }
+
+                        async function bejelentkezes() {
+                            const valasz = await kuldes("/api/auth/bejelentkezes", "POST", {
+                                email: elem("belepEmail").value,
+                                jelszo: elem("belepJelszo").value
+                            });
+
+                            if (valasz.ok) {
+                                felhasznalo = await valasz.json();
+                                sessionStorage.setItem("felhasznalo", JSON.stringify(felhasznalo));
+                                belepettNezetMutatasa();
+                            } else {
+                                elem("belepUzenet").innerText = "❌ Hibás email vagy jelszó!";
+                            }
+                        }
+
+                        function belepettNezetMutatasa() {
+                            elem("belepesNezet").classList.add("rejtett");
+                            elem("belepettNezet").classList.remove("rejtett");
+                            elem("kilepesGomb").classList.remove("rejtett");
+                            elem("udvozlo").innerText = "Üdv, " + felhasznalo.nev + "!";
+
+                            if (felhasznalo.szerepkor === "szerelo") {
+                                elem("ugyfelResz").classList.add("rejtett");
+                                elem("szereloResz").classList.remove("rejtett");
+                                autokBetolteseSzerelonek();
+                                szereloMunkalapokBetoltese();
+                            } else {
+                                elem("ugyfelResz").classList.remove("rejtett");
+                                elem("szereloResz").classList.add("rejtett");
+                                autokBetoltese();
+                            }
+                        }
+
+                        function kilepes() {
+                            felhasznalo = null;
+                            sessionStorage.removeItem("felhasznalo");
+                            elem("belepesNezet").classList.remove("rejtett");
+                            elem("belepettNezet").classList.add("rejtett");
+                            elem("kilepesGomb").classList.add("rejtett");
+                            elem("belepEmail").value = "";
+                            elem("belepJelszo").value = "";
+                            elem("belepUzenet").innerText = "";
+                            elem("munkalapLista").innerHTML = "";
+                            elem("munkalapCim").innerText = "Válassz ki egy autót a javítások megtekintéséhez!";
+                        }
+
+                        async function autokBetoltese() {
+                            const valasz = await fetch("/api/autok/felhasznalo/" + felhasznalo.id);
+                            const autok = await valasz.json();
+                            const lista = elem("autoLista");
+                            lista.innerHTML = "";
+
+                            if (autok.length === 0) {
+                                lista.appendChild(ujElem("p", "halvany", "Még nincs autód felvéve."));
+                                return;
+                            }
+
+                            for (const auto of autok) {
+                                const doboz = ujElem("div", "auto");
+                                doboz.appendChild(ujElem("div", "rendszam", auto.rendszam));
+                                doboz.appendChild(ujElem("div", "halvany", auto.marka + " " + auto.tipus));
+                                doboz.onclick = () => munkalapokBetoltese(auto, doboz);
+                                lista.appendChild(doboz);
+                            }
+                        }
+
+                        async function ujAuto() {
+                            const valasz = await kuldes("/api/autok", "POST", {
+                                felhasznaloId: felhasznalo.id,
+                                rendszam: elem("ujRendszam").value.trim().toUpperCase(),
+                                marka: elem("ujMarka").value.trim(),
+                                tipus: elem("ujTipus").value.trim()
+                            });
+
+                            if (valasz.ok) {
+                                elem("autoUzenet").innerText = "✅ Az autó rögzítve!";
+                                elem("ujRendszam").value = "";
+                                elem("ujMarka").value = "";
+                                elem("ujTipus").value = "";
+                                autokBetoltese();
+                            } else {
+                                elem("autoUzenet").innerText = "❌ Hiba: töltsd ki a mezőket, vagy ez a rendszám már szerepel.";
+                            }
+                        }
+
+                        async function munkalapokBetoltese(auto, kivalasztott) {
+                            document.querySelectorAll(".auto").forEach(a => a.classList.remove("kivalasztott"));
+                            kivalasztott.classList.add("kivalasztott");
+                            elem("munkalapCim").innerText = auto.rendszam + " – javítások";
+
+                            const valasz = await fetch("/api/munkalapok/auto/" + auto.id);
+                            const munkalapok = await valasz.json();
+                            const lista = elem("munkalapLista");
+                            lista.innerHTML = "";
+
+                            if (munkalapok.length === 0) {
+                                lista.appendChild(ujElem("p", "halvany", "Ehhez az autóhoz még nincs javítás."));
+                                return;
+                            }
+
+                            for (const m of munkalapok) {
+                                const doboz = ujElem("div", "munkalap");
+                                doboz.appendChild(ujElem("span", "cimke " + m.statusz, statuszNevek[m.statusz]));
+                                doboz.appendChild(ujElem("span", "halvany", "  " + new Date(m.letrehozva).toLocaleDateString("hu-HU")));
+                                doboz.appendChild(ujElem("p", "", "Hiba: " + m.hibaLeiras));
+
+                                if (m.elvegzettMunka) {
+                                    doboz.appendChild(ujElem("p", "", "Elvégzett munka: " + m.elvegzettMunka));
+                                }
+                                if (m.osszeg !== null) {
+                                    doboz.appendChild(ujElem("p", "rendszam", "Összeg: " + m.osszeg.toLocaleString("hu-HU") + " Ft"));
+                                }
+
+                                lista.appendChild(doboz);
+                            }
+                        }
+
+                        async function autokBetolteseSzerelonek() {
+                            const valasz = await fetch("/api/autok");
+                            const autok = await valasz.json();
+                            const valaszto = elem("autoValaszto");
+                            valaszto.innerHTML = "";
+
+                            for (const auto of autok) {
+                                const opcio = ujElem("option", "", auto.rendszam + " – " + auto.marka + " " + auto.tipus);
+                                opcio.value = auto.id;
+                                valaszto.appendChild(opcio);
+                            }
+                        }
+
+                        async function ujMunkalap() {
+                            const autoId = Number(elem("autoValaszto").value);
+                            const hibaLeiras = elem("ujHiba").value.trim();
+
+                            if (!autoId || hibaLeiras === "") {
+                                elem("munkalapUzenet").innerText = "❌ Válassz autót, és írd le a hibát!";
+                                return;
+                            }
+
+                            const valasz = await kuldes("/api/munkalapok", "POST", { autoId: autoId, hibaLeiras: hibaLeiras });
+
+                            if (valasz.ok) {
+                                elem("munkalapUzenet").innerText = "✅ Munkalap rögzítve!";
+                                elem("ujHiba").value = "";
+                                szereloMunkalapokBetoltese();
+                            } else {
+                                elem("munkalapUzenet").innerText = "❌ Hiba a mentéskor.";
+                            }
+                        }
+
+                        async function szereloMunkalapokBetoltese() {
+                            const valasz = await fetch("/api/munkalapok");
+                            const munkalapok = await valasz.json();
+                            const lista = elem("szereloMunkalapLista");
+                            lista.innerHTML = "";
+
+                            if (munkalapok.length === 0) {
+                                lista.appendChild(ujElem("p", "halvany", "Még nincs munkalap."));
+                                return;
+                            }
+
+                            for (const m of munkalapok) {
+                                const doboz = ujElem("div", "munkalap");
+                                doboz.appendChild(ujElem("div", "rendszam", m.rendszam));
+                                doboz.appendChild(ujElem("div", "halvany", new Date(m.letrehozva).toLocaleDateString("hu-HU")));
+                                doboz.appendChild(ujElem("p", "", "Hiba: " + m.hibaLeiras));
+
+                                const statusz = ujElem("select");
+                                for (const kulcs in statuszNevek) {
+                                    const opcio = ujElem("option", "", statuszNevek[kulcs]);
+                                    opcio.value = kulcs;
+                                    statusz.appendChild(opcio);
+                                }
+                                statusz.value = m.statusz;
+
+                                const munka = ujElem("textarea");
+                                munka.placeholder = "Elvégzett munka";
+                                munka.value = m.elvegzettMunka ?? "";
+
+                                const osszeg = ujElem("input");
+                                osszeg.type = "number";
+                                osszeg.placeholder = "Összeg (Ft)";
+                                osszeg.value = m.osszeg ?? "";
+
+                                const uzenet = ujElem("p", "uzenet");
+                                const gomb = ujElem("button", "teljes", "Mentés");
+                                gomb.onclick = () => munkalapMentese(m.id, statusz.value, munka.value, osszeg.value, uzenet);
+
+                                doboz.append(statusz, munka, osszeg, gomb, uzenet);
+                                lista.appendChild(doboz);
+                            }
+                        }
+
+                        async function munkalapMentese(id, statusz, munka, osszeg, uzenet) {
+                            const valasz = await kuldes("/api/munkalapok/" + id, "PUT", {
+                                statusz: statusz,
+                                elvegzettMunka: munka.trim() === "" ? null : munka.trim(),
+                                osszeg: osszeg === "" ? null : Number(osszeg)
+                            });
+
+                            uzenet.innerText = valasz.ok ? "✅ Mentve!" : "❌ Hiba a mentéskor.";
+                        }
+
+                            window.onload = function ()
+                            {                           
+                            regisztracioMutatasa();
+                            const mentett = sessionStorage.getItem("felhasznalo");
+                            if (mentett) {
+                                felhasznalo = JSON.parse(mentett);
+                                belepettNezetMutatasa();
+                            }
+                        };
+    </script>
+</body>
+</html>
